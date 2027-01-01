@@ -35,3 +35,22 @@ class InventoryTests(TestCase):
             kind=InventoryMovement.Kind.PURCHASE, quantity_delta="10", unit_cost_toman="2", reference_key="purchase-2")
         with self.assertRaises(ValidationError):
             movement.delete()
+
+
+    def test_order_consumes_recipe_and_cancellation_reverses_it(self):
+        from catalog.models import Product
+        from orders.services import create_order, transition_order
+        from orders.models import Order
+        from .models import RecipeItem, StockBalance
+        product = Product.objects.create(cafe=self.location.branch.cafe, name="Latte", slug="latte", price_toman=100000)
+        RecipeItem.objects.create(product=product, ingredient=self.ingredient, quantity=Decimal("10"))
+        record_stock_movement(location_id=self.location.pk, ingredient_id=self.ingredient.pk,
+            kind=InventoryMovement.Kind.PURCHASE, quantity_delta="100", unit_cost_toman="5",
+            reference_key="stock-for-latte")
+        order, _ = create_order(cafe=self.location.branch.cafe, branch_id=self.location.branch_id,
+            idempotency_key="latte-order", items=[{"product_id": product.pk, "quantity": 2}])
+        balance = StockBalance.objects.get(location=self.location, ingredient=self.ingredient)
+        self.assertEqual(balance.quantity, Decimal("80"))
+        transition_order(order.pk, Order.Status.CANCELLED)
+        balance.refresh_from_db()
+        self.assertEqual(balance.quantity, Decimal("100"))
