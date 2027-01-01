@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from .models import Ingredient, StockLocation, StockBalance, InventoryMovement, RecipeItem
 
 @transaction.atomic
@@ -40,11 +40,10 @@ def record_stock_movement(*, location_id, ingredient_id, kind, quantity_delta, r
 
 @transaction.atomic
 def consume_order_inventory(order, actor=None, allow_negative=False):
-    """Apply recipe consumption once per order item and ingredient.
-
-    Call only after the order has passed tenant authorization. A repeated call is
-    safe because each movement has a deterministic reference key.
-    """
+    """Apply recipe consumption once per order item; caller must authorize the order."""
+    location_id = order.branch.stock_locations.order_by("id").values_list("id", flat=True).first()
+    if not location_id:
+        raise ValidationError("برای این شعبه انبار تعریف نشده است.")
     movements = []
     for item in order.items.select_related("product").all():
         if not item.product_id:
@@ -54,9 +53,9 @@ def consume_order_inventory(order, actor=None, allow_negative=False):
             quantity = -(recipe.quantity * item.quantity)
             ref = f"order:{order.pk}:item:{item.pk}:ingredient:{recipe.ingredient_id}"
             movement, created = record_stock_movement(
-                location_id=order.branch.stock_locations.order_by("id").values_list("id", flat=True).first(),
-                ingredient_id=recipe.ingredient_id, kind=InventoryMovement.Kind.CONSUMPTION,
-                quantity_delta=quantity, reference_key=ref, actor=actor, allow_negative=allow_negative,
+                location_id=location_id, ingredient_id=recipe.ingredient_id,
+                kind=InventoryMovement.Kind.CONSUMPTION, quantity_delta=quantity,
+                reference_key=ref, actor=actor, allow_negative=allow_negative,
             )
             if created:
                 movements.append(movement)
