@@ -87,6 +87,13 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
             order.total_toman = subtotal
             order.save(update_fields=("subtotal_toman", "total_toman", "updated_at"))
             OrderEvent.objects.create(order=order, from_status="", to_status=Order.Status.NEW, note="order_created")
+            from inventory.models import InventoryPolicy
+            from inventory.services import consume_order_inventory
+            policy = InventoryPolicy.objects.filter(cafe=cafe).first()
+            if policy is None or policy.consume_on_order:
+                consume_order_inventory(
+                    order, allow_negative=policy.allow_negative_stock if policy else False
+                )
             return order, True
     except IntegrityError:
         existing = Order.objects.filter(cafe=cafe, idempotency_key=idempotency_key).first()
@@ -104,6 +111,9 @@ def transition_order(order_id, to_status, actor=None, note=""):
     if to_status not in allowed:
         raise ValidationError("تغییر وضعیت سفارش مجاز نیست.")
     previous = order.status
+    if to_status == Order.Status.CANCELLED:
+        from inventory.services import reverse_order_inventory
+        reverse_order_inventory(order, actor=actor)
     order.status = to_status
     order.save(update_fields=("status", "updated_at"))
     OrderEvent.objects.create(order=order, from_status=previous, to_status=to_status, actor=actor, note=note[:240])
