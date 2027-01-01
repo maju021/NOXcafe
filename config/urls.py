@@ -10,5 +10,5 @@ def healthcheck(_request):
 urlpatterns = [
     path("health/", healthcheck, name="healthcheck"),
     path("admin/", admin.site.urls),
-    path("accounts/", include("accounts.urls")),
+    path("accounts/", include("accounts.urls")),\n    path("", include("catalog.urls")),
 ]
