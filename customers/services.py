@@ -29,6 +29,8 @@ def award_order_points(order_id, customer_id, reference_key, actor=None):
         raise ValidationError("باشگاه مشتریان فعال نیست.")
     existing = LoyaltyLedger.objects.filter(reference_key=reference_key).first()
     if existing:
+        if existing.customer_id != customer.pk:
+            raise ValidationError("کلید امتیاز قبلاً برای مشتری دیگری استفاده شده است.")
         return existing, False
     points = order.total_toman // program.toman_per_point
     if points <= 0:
@@ -46,6 +48,8 @@ def award_order_points(order_id, customer_id, reference_key, actor=None):
 @transaction.atomic
 def redeem_discount(*, order_id, code, customer_id=None):
     order = Order.objects.select_for_update().get(pk=order_id)
+    if order.payment_status != Order.PaymentStatus.UNPAID:
+        raise ValidationError("تخفیف فقط پیش از ثبت پرداخت قابل اعمال است.")
     if order.discount_toman or hasattr(order, "discount_redemption"):
         raise ValidationError("برای این سفارش قبلاً تخفیف ثبت شده است.")
     discount = Discount.objects.select_for_update().filter(cafe=order.cafe, code=code.strip(), is_active=True).first()
