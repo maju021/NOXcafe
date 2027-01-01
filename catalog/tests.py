@@ -76,3 +76,9 @@ class PublicMenuTests(TestCase):
             items=[{"product_id": self.product.pk, "quantity": 2}])
         self.assertEqual(order.total_toman, 190000)
         self.assertEqual(order.items.get().unit_price_toman, 95000)
+
+    def test_menu_qr_returns_png(self):
+        response = self.client.get(reverse("catalog:public_menu_qr", args=[self.cafe.slug, self.branch.code]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertTrue(response.content.startswith(b"\\x89PNG"))
