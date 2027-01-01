@@ -1,4 +1,4 @@
-from django.test import TestCase, RequestFactory
+from django.test import TestCase, RequestFactory, override_settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from .models import Cafe, Role, CafeMembership, TenantDomain
@@ -11,7 +11,9 @@ class TenantAccessTests(TestCase):
         self.cafe_b = Cafe.objects.create(name="Cafe B", slug="cafe-b", status=Cafe.Status.ACTIVE)
         self.user = get_user_model().objects.create_user(phone="09123456789", password="Strong-test-password-2027")
         self.role = Role.objects.create(cafe=self.cafe_a, name="Manager", code="manager", permissions=["orders.view"])
-        self.membership = CafeMembership.objects.create(cafe=self.cafe_a, user=self.user, role=self.role, status=CafeMembership.Status.ACTIVE)
+        self.membership = CafeMembership.objects.create(
+            cafe=self.cafe_a, user=self.user, role=self.role, status=CafeMembership.Status.ACTIVE
+        )
 
     def test_membership_is_scoped_to_its_cafe(self):
         self.assertEqual(require_active_membership(self.user, self.cafe_a), self.membership)
@@ -22,6 +24,7 @@ class TenantAccessTests(TestCase):
         with self.assertRaises(PermissionDenied):
             require_active_membership(self.user, self.cafe_a, "orders.delete")
 
+    @override_settings(ALLOWED_HOSTS=["a.example.test"])
     def test_only_verified_active_domain_resolves(self):
         TenantDomain.objects.create(cafe=self.cafe_a, hostname="a.example.test", is_verified=False)
         request = RequestFactory().get("/", HTTP_HOST="a.example.test")
