@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>داشبورد | NOX Café</title></head>
+<body style="margin:0;background:#09090d;color:#f5f3fa;font-family:Tahoma,Arial,sans-serif;padding:32px">
+<main style="max-width:900px;margin:auto"><h1>پنل NOX Café</h1><p>زیرساخت پنل ایجاد شده است. امکانات عملیاتی در فازهای بعدی توسعه اضافه می‌شوند.</p>
+<p>کاربر: {{ request.user.display_name|default:request.user.phone }}</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">خروج</button></form></main></body></html>
