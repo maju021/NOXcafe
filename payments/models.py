@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.core.exceptions import ValidationError
 from tenants.models import Branch
 from orders.models import Order
 
@@ -38,6 +39,14 @@ class CustomerPayment(models.Model):
             models.CheckConstraint(condition=Q(amount_toman__gt=0), name="ck_payment_amount_positive"),
         ]
 
+    def save(self, *args, **kwargs):
+        if self.pk and CustomerPayment.objects.filter(pk=self.pk).exists():
+            raise ValidationError("پرداخت ثبت‌شده قابل ویرایش نیست.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("پرداخت ثبت‌شده قابل حذف نیست؛ سند اصلاحی ثبت کنید.")
+
 class CashMovement(models.Model):
     class Direction(models.TextChoices):
         IN = "in", "دریافت"
@@ -52,6 +61,14 @@ class CashMovement(models.Model):
     note = models.CharField(max_length=240, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        if self.pk and CashMovement.objects.filter(pk=self.pk).exists():
+            raise ValidationError("گردش صندوق قابل ویرایش نیست.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("گردش صندوق قابل حذف نیست؛ سند اصلاحی ثبت کنید.")
+
 class CashAdjustment(models.Model):
     shift = models.ForeignKey(CashShift, on_delete=models.PROTECT, related_name="adjustments")
     direction = models.CharField(max_length=3, choices=CashMovement.Direction.choices)
@@ -60,3 +77,11 @@ class CashAdjustment(models.Model):
     reason = models.CharField(max_length=240)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if self.pk and CashAdjustment.objects.filter(pk=self.pk).exists():
+            raise ValidationError("سند اصلاح صندوق قابل ویرایش نیست.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("سند اصلاح صندوق قابل حذف نیست.")
