@@ -2,12 +2,10 @@ from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.core.validators import RegexValidator
 
-
 iran_mobile_validator = RegexValidator(
     regex=r"^09\d{9}$",
     message="شماره موبایل باید با قالب 09xxxxxxxxx وارد شود.",
 )
-
 
 class CafeUserManager(UserManager):
     use_in_migrations = True
@@ -15,9 +13,13 @@ class CafeUserManager(UserManager):
     def _create_user(self, phone, password, **extra_fields):
         if not phone:
             raise ValueError("Phone number is required.")
-        phone = self.model.normalize_username(phone.strip())
+        phone = phone.strip()
+        iran_mobile_validator(phone)
         user = self.model(phone=phone, **extra_fields)
-        user.set_password(password)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
         user.save(using=self._db)
         return user
 
@@ -27,6 +29,8 @@ class CafeUserManager(UserManager):
         return self._create_user(phone, password, **extra_fields)
 
     def create_superuser(self, phone, password=None, **extra_fields):
+        if not password:
+            raise ValueError("A password is required for a superuser.")
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_active", True)
@@ -35,7 +39,6 @@ class CafeUserManager(UserManager):
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Superuser must have is_superuser=True.")
         return self._create_user(phone, password, **extra_fields)
-
 
 class User(AbstractUser):
     username = None
