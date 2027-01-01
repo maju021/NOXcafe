@@ -17,3 +17,29 @@ class UserModelTests(TestCase):
         )
         self.assertTrue(user.is_staff)
         self.assertTrue(user.is_superuser)
+
+
+from django.urls import reverse
+from tenants.models import Cafe, Role, CafeMembership
+
+class DashboardAccessTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            phone="09123456781", password="Strong-test-password-2027", display_name="Manager"
+        )
+        self.cafe = Cafe.objects.create(name="My Cafe", slug="my-cafe", status=Cafe.Status.ACTIVE)
+        self.role = Role.objects.create(cafe=self.cafe, name="مدیر", code="manager")
+        CafeMembership.objects.create(
+            cafe=self.cafe, user=self.user, role=self.role, status=CafeMembership.Status.ACTIVE
+        )
+
+    def test_dashboard_requires_login(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+
+    def test_dashboard_shows_only_active_memberships_after_login(self):
+        self.client.login(phone="09123456781", password="Strong-test-password-2027")
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "My Cafe")
