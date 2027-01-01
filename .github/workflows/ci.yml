@@ -1,0 +1,35 @@
+name: Django CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Generate initial migrations for CI validation
+        run: python manage.py makemigrations accounts tenants
+      - name: Apply migrations
+        run: python manage.py migrate --noinput
+      - name: Django system checks
+        env:
+          DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production
+          DJANGO_DEBUG: "true"
+        run: python manage.py check
+      - name: Tests
+        env:
+          DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production
+          DJANGO_DEBUG: "true"
+        run: python manage.py test
