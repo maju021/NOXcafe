@@ -7,6 +7,11 @@ from django.db.models import Q
 from tenants.models import Cafe, Branch
 from catalog.models import Product
 
+class InventoryPolicy(models.Model):
+    cafe = models.OneToOneField(Cafe, on_delete=models.CASCADE, related_name="inventory_policy")
+    consume_on_order = models.BooleanField(default=True)
+    allow_negative_stock = models.BooleanField(default=False)
+
 class Ingredient(models.Model):
     class Unit(models.TextChoices):
         GRAM = "g", "گرم"
