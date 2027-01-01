@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد | NOX Café</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#09090d;color:#f5f3fa}
+*{box-sizing:border-box}body{margin:0;padding:24px}.wrap{max-width:900px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #292531;padding-bottom:20px}
+h1{font-size:24px;margin:0}p{color:#aaa3b5;line-height:1.8}
+.card{padding:18px;margin:14px 0;border:1px solid #302b3a;border-radius:14px;background:#111017}
+small{color:#bba5e8}button{padding:10px 16px;border:1px solid #4a4058;border-radius:9px;background:#181521;color:white}
+.empty{padding:20px;border:1px dashed #494153;border-radius:14px;color:#aaa3b5}
+</style></head>
+<body><main class="wrap">
+<header><div><h1>NOX Café</h1><p>سلام {{ request.user.display_name|default:request.user.phone }}</p></div>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">خروج</button></form></header>
+<h2>کافه‌های شما</h2>
+{% for membership in memberships %}
+<section class="card"><strong>{{ membership.cafe.name }}</strong><p>نقش: {{ membership.role.name }}</p><small>وضعیت عضویت: فعال</small></section>
+{% empty %}
+<div class="empty">هنوز عضویت فعالی در هیچ کافه‌ای برای این حساب ثبت نشده است.</div>
+{% endfor %}
+</main></body></html>
