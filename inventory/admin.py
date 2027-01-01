@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Ingredient, StockLocation, StockBalance, RecipeItem, InventoryMovement
+from .models import InventoryPolicy, Ingredient, StockLocation, StockBalance, RecipeItem, InventoryMovement
 
 @admin.register(InventoryMovement)
 class InventoryMovementAdmin(admin.ModelAdmin):
@@ -13,6 +13,7 @@ class InventoryMovementAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+admin.site.register(InventoryPolicy)
 admin.site.register(Ingredient)
 admin.site.register(StockLocation)
 admin.site.register(StockBalance)
