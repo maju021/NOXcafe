@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 from .models import Order, OrderItem, OrderEvent
-from catalog.models import Product
+from catalog.models import Product, ProductBranchAvailability
 from tenants.models import Branch
 
 ALLOWED_TRANSITIONS = {
@@ -49,6 +49,17 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
             }
             if len(products) != len(product_ids):
                 raise ValidationError("یک یا چند محصول نامعتبر یا ناموجود است.")
+            configured_ids = set(ProductBranchAvailability.objects.filter(
+                product_id__in=product_ids
+            ).values_list("product_id", flat=True))
+            branch_settings = {
+                setting.product_id: setting
+                for setting in ProductBranchAvailability.objects.filter(branch=branch, product_id__in=product_ids)
+            }
+            for product_id in product_ids:
+                setting = branch_settings.get(product_id)
+                if product_id in configured_ids and (setting is None or not setting.is_available):
+                    raise ValidationError("این محصول در شعبه انتخاب‌شده قابل سفارش نیست.")
             for item in items:
                 if type(item.get("quantity")) is not int or not 1 <= item["quantity"] <= 99:
                     raise ValidationError("تعداد هر محصول باید بین ۱ تا ۹۹ باشد.")
@@ -63,11 +74,13 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
             for item in items:
                 product = products[item["product_id"]]
                 quantity = item["quantity"]
-                line_total = product.price_toman * quantity
+                setting = branch_settings.get(product.pk)
+                unit_price = setting.price_override_toman if setting and setting.price_override_toman is not None else product.price_toman
+                line_total = unit_price * quantity
                 subtotal += line_total
                 item_rows.append(OrderItem(
                     order=order, product=product, product_name_snapshot=product.name,
-                    unit_price_toman=product.price_toman, quantity=quantity, line_total_toman=line_total,
+                    unit_price_toman=unit_price, quantity=quantity, line_total_toman=line_total,
                 ))
             OrderItem.objects.bulk_create(item_rows)
             order.subtotal_toman = subtotal
