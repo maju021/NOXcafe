@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منوی {{ cafe.name }} | NOX Café</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#09090d;color:#f5f3fa}
+*{box-sizing:border-box}body{margin:0;padding:22px}.wrap{max-width:760px;margin:auto}
+header{padding:26px 0 18px;border-bottom:1px solid #2a2632}h1{margin:0 0 8px;font-size:28px}p,.muted{color:#aaa3b5;line-height:1.8}
+.notice{padding:12px 14px;background:#241a2e;border:1px solid #49345e;border-radius:12px;margin:18px 0}
+.item{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid #292531}
+.item h3{margin:0 0 6px;font-size:16px}.price{color:#c4a7ff;font-weight:700;white-space:nowrap}
+input{background:#15131c;color:white;border:1px solid #3b3547;border-radius:9px;padding:10px;max-width:90px}
+input[type=text],input[type=tel]{width:100%;max-width:none}
+label{display:block;margin:14px 0 7px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{width:100%;padding:14px;border:0;border-radius:11px;background:#8b5cf6;color:white;font-weight:700;margin-top:18px}
+.error{color:#fca5a5}.category{margin-top:26px;color:#c4a7ff}
+@media(max-width:520px){body{padding:16px}.fields{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<header><h1>{{ cafe.name }}</h1><p>{{ branch.name }} · منوی دیجیتال</p></header>
+{% for message in messages %}<p class="error">{{ message }}</p>{% endfor %}
+{% if not products %}<p class="muted">در حال حاضر محصولی برای نمایش وجود ندارد.</p>{% endif %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+{% regroup products by category as category_groups %}
+{% for group in category_groups %}
+<h2 class="category">{% if group.grouper %}{{ group.grouper.name }}{% else %}سایر موارد{% endif %}</h2>
+{% for product in group.list %}
+<section class="item"><div><h3>{{ product.name }}</h3>{% if product.description %}<p>{{ product.description }}</p>{% endif %}<span class="price">{{ product.price_toman }} تومان</span></div>
+<label>تعداد <input type="number" min="0" max="99" value="0" name="qty_{{ product.pk }}"></label></section>
+{% endfor %}{% endfor %}
+{% if ordering_enabled %}
+<div class="fields"><div><label for="guest_name">نام</label><input id="guest_name" type="text" name="guest_name" maxlength="120"></div>
+<div><label for="guest_phone">شماره تماس</label><input id="guest_phone" type="tel" name="guest_phone" maxlength="20"></div>
+<div><label for="table_label">شماره میز</label><input id="table_label" type="text" name="table_label" maxlength="40"></div></div>
+<button type="submit">ثبت سفارش · پرداخت حضوری</button>
+{% else %}<div class="notice">ثبت سفارش آنلاین فعلاً فعال نیست. منو برای مشاهده در دسترس است.</div>{% endif %}
+</form></main></body></html>
