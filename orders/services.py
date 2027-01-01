@@ -1,3 +1,5 @@
+import hashlib
+import json
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Max
@@ -18,8 +20,21 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
         raise ValidationError("کلید یکتای سفارش معتبر نیست.")
     if not items:
         raise ValidationError("سفارش باید حداقل یک قلم داشته باشد.")
+    normalized = {
+        "branch_id": str(branch_id),
+        "items": sorted(
+            [{"product_id": str(item.get("product_id")), "quantity": item.get("quantity")} for item in items],
+            key=lambda item: item["product_id"],
+        ),
+        "guest_name": guest_name[:120],
+        "guest_phone": guest_phone[:20],
+        "table_label": table_label[:40],
+    }
+    fingerprint = hashlib.sha256(json.dumps(normalized, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     existing = Order.objects.filter(cafe=cafe, idempotency_key=idempotency_key).first()
     if existing:
+        if existing.request_fingerprint != fingerprint:
+            raise ValidationError("این کلید سفارش قبلاً برای درخواست دیگری استفاده شده است.")
         return existing, False
     try:
         with transaction.atomic():
@@ -35,13 +50,13 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
             if len(products) != len(product_ids):
                 raise ValidationError("یک یا چند محصول نامعتبر یا ناموجود است.")
             for item in items:
-                if not isinstance(item.get("quantity"), int) or not 1 <= item["quantity"] <= 99:
+                if type(item.get("quantity")) is not int or not 1 <= item["quantity"] <= 99:
                     raise ValidationError("تعداد هر محصول باید بین ۱ تا ۹۹ باشد.")
             last_number = Order.objects.filter(branch=branch).aggregate(value=Max("order_number"))["value"] or 0
             order = Order.objects.create(
                 cafe=cafe, branch=branch, order_number=last_number + 1,
-                idempotency_key=idempotency_key, guest_name=guest_name[:120],
-                guest_phone=guest_phone[:20], table_label=table_label[:40],
+                idempotency_key=idempotency_key, request_fingerprint=fingerprint,
+                guest_name=guest_name[:120], guest_phone=guest_phone[:20], table_label=table_label[:40],
             )
             subtotal = 0
             item_rows = []
@@ -52,8 +67,7 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
                 subtotal += line_total
                 item_rows.append(OrderItem(
                     order=order, product=product, product_name_snapshot=product.name,
-                    unit_price_toman=product.price_toman, quantity=quantity,
-                    line_total_toman=line_total,
+                    unit_price_toman=product.price_toman, quantity=quantity, line_total_toman=line_total,
                 ))
             OrderItem.objects.bulk_create(item_rows)
             order.subtotal_toman = subtotal
@@ -63,12 +77,15 @@ def create_order(*, cafe, branch_id, idempotency_key, items, guest_name="", gues
             return order, True
     except IntegrityError:
         existing = Order.objects.filter(cafe=cafe, idempotency_key=idempotency_key).first()
-        if existing:
+        if existing and existing.request_fingerprint == fingerprint:
             return existing, False
+        if existing:
+            raise ValidationError("این کلید سفارش قبلاً برای درخواست دیگری استفاده شده است.")
         raise
 
 @transaction.atomic
 def transition_order(order_id, to_status, actor=None, note=""):
+    """Caller must enforce the actor's cafe/branch permission before calling."""
     order = Order.objects.select_for_update().get(pk=order_id)
     allowed = ALLOWED_TRANSITIONS.get(order.status, set())
     if to_status not in allowed:
