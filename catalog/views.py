@@ -4,6 +4,7 @@ from django.http import HttpResponse
 from django.contrib import messages
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import ValidationError
 from django.db.models import Prefetch
@@ -74,7 +75,7 @@ def public_menu_qr(request, cafe_slug, branch_code):
     cafe = get_object_or_404(Cafe, slug=cafe_slug, status=Cafe.Status.ACTIVE)
     branch = get_object_or_404(Branch, cafe=cafe, code=branch_code, is_active=True)
     menu_url = request.build_absolute_uri(
-        redirect("catalog:public_menu", cafe_slug=cafe.slug, branch_code=branch.code).url
+        reverse("catalog:public_menu", kwargs={"cafe_slug": cafe.slug, "branch_code": branch.code})
     )
     image = qrcode.make(menu_url)
     response = HttpResponse(content_type="image/png")
