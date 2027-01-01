@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ورود | NOX Café</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#09090d;color:#f5f3fa}
+*{box-sizing:border-box}body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px}
+main{width:min(100%,420px);padding:32px;border:1px solid #292431;border-radius:18px;background:#111017}
+h1{margin:0 0 8px;font-size:25px}p{color:#aaa3b5;line-height:1.8}
+label{display:block;margin:20px 0 8px}input{width:100%;padding:13px;border:1px solid #393342;border-radius:10px;background:#09090d;color:white}
+button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:10px;background:#8b5cf6;color:white;font-weight:700;cursor:pointer}.error{color:#fca5a5}
+</style></head>
+<body><main><h1>NOX Café</h1><p>برای ورود به پنل، شماره موبایل و رمز عبور را وارد کنید.</p>
+{% if form.errors %}<p class="error">شماره موبایل یا رمز عبور صحیح نیست.</p>{% endif %}
+<form method="post">{% csrf_token %}<label for="id_username">شماره موبایل</label>{{ form.username }}
+<label for="id_password">رمز عبور</label>{{ form.password }}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button type="submit">ورود</button></form>
+</main></body></html>
