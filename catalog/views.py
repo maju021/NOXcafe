@@ -4,11 +4,12 @@ from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import ValidationError
+from django.db.models import Prefetch
 from tenants.models import Cafe, Branch
 from subscriptions.models import CafeSubscription
 from orders.models import Order
 from orders.services import create_order
-from .models import Product
+from .models import Product, ProductBranchAvailability
 from .services import products_for_branch
 
 def _online_orders_enabled(cafe):
@@ -24,7 +25,13 @@ def _online_orders_enabled(cafe):
 def public_menu(request, cafe_slug, branch_code):
     cafe = get_object_or_404(Cafe, slug=cafe_slug, status=Cafe.Status.ACTIVE)
     branch = get_object_or_404(Branch, cafe=cafe, code=branch_code, is_active=True)
-    products = products_for_branch(cafe, branch).select_related("category").order_by("category__sort_order", "category__name", "sort_order", "name")
+    products = list(products_for_branch(cafe, branch).select_related("category").prefetch_related(
+        Prefetch("branch_settings", queryset=ProductBranchAvailability.objects.filter(branch=branch), to_attr="current_branch_settings")
+    ).order_by("category__sort_order", "category__name", "sort_order", "name"))
+    for product in products:
+        settings_for_branch = product.current_branch_settings
+        override = settings_for_branch[0].price_override_toman if settings_for_branch else None
+        product.display_price_toman = override if override is not None else product.price_toman
     if request.method == "POST":
         if not _online_orders_enabled(cafe):
             return HttpResponseForbidden("ثبت سفارش آنلاین در اشتراک فعلی فعال نیست.")
