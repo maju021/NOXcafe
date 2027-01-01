@@ -1,7 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum, Case, When, F, IntegerField
+from django.db.models import Sum
 from django.utils import timezone
+from tenants.models import Branch
 from orders.models import Order
 from .models import CashShift, CustomerPayment, CashMovement, CashAdjustment
 
@@ -9,7 +10,8 @@ from .models import CashShift, CustomerPayment, CashMovement, CashAdjustment
 def open_cash_shift(branch, actor, opening_float_toman=0):
     if opening_float_toman < 0:
         raise ValidationError("موجودی افتتاحیه نامعتبر است.")
-    if CashShift.objects.select_for_update().filter(branch=branch, closed_at__isnull=True).exists():
+    Branch.objects.select_for_update().get(pk=branch.pk)
+    if CashShift.objects.filter(branch=branch, closed_at__isnull=True).exists():
         raise ValidationError("برای این شعبه شیفت صندوق باز وجود دارد.")
     return CashShift.objects.create(branch=branch, opened_by=actor, opening_float_toman=opening_float_toman)
 
@@ -59,9 +61,7 @@ def close_cash_shift(*, shift_id, actor, counted_cash_toman, counted_card_toman)
     shift = CashShift.objects.select_for_update().get(pk=shift_id, closed_at__isnull=True)
     if counted_cash_toman < 0 or counted_card_toman < 0:
         raise ValidationError("مبلغ شمارش‌شده نامعتبر است.")
-    movements = shift.movements.values("method", "direction").annotate(
-        total=Sum("amount_toman")
-    )
+    movements = shift.movements.values("method", "direction").annotate(total=Sum("amount_toman"))
     totals = {"cash": 0, "card_terminal": 0}
     for row in movements:
         sign = 1 if row["direction"] == CashMovement.Direction.IN else -1
@@ -70,8 +70,7 @@ def close_cash_shift(*, shift_id, actor, counted_cash_toman, counted_card_toman)
     for row in adjustments:
         sign = 1 if row["direction"] == CashMovement.Direction.IN else -1
         totals[row["method"]] += sign * row["total"]
-    expected_cash = shift.opening_float_toman + totals["cash"]
-    shift.expected_cash_toman = max(expected_cash, 0)
+    shift.expected_cash_toman = max(shift.opening_float_toman + totals["cash"], 0)
     shift.expected_card_toman = max(totals["card_terminal"], 0)
     shift.counted_cash_toman = counted_cash_toman
     shift.counted_card_toman = counted_card_toman
