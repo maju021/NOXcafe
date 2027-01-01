@@ -23,6 +23,7 @@ class Order(models.Model):
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="orders")
     order_number = models.PositiveIntegerField()
     idempotency_key = models.CharField(max_length=100)
+    request_fingerprint = models.CharField(max_length=64)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.NEW)
     payment_status = models.CharField(max_length=12, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID)
     guest_name = models.CharField(max_length=120, blank=True)
