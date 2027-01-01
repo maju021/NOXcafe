@@ -81,4 +81,4 @@ class PublicMenuTests(TestCase):
         response = self.client.get(reverse("catalog:public_menu_qr", args=[self.cafe.slug, self.branch.code]))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/png")
-        self.assertTrue(response.content.startswith(b"\\x89PNG"))
+        self.assertTrue(response.content.startswith(b"\x89PNG"))
