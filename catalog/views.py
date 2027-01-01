@@ -24,7 +24,7 @@ def _online_orders_enabled(cafe):
 def public_menu(request, cafe_slug, branch_code):
     cafe = get_object_or_404(Cafe, slug=cafe_slug, status=Cafe.Status.ACTIVE)
     branch = get_object_or_404(Branch, cafe=cafe, code=branch_code, is_active=True)
-    products = products_for_branch(cafe, branch).select_related("category")
+    products = products_for_branch(cafe, branch).select_related("category").order_by("category__sort_order", "category__name", "sort_order", "name")
     if request.method == "POST":
         if not _online_orders_enabled(cafe):
             return HttpResponseForbidden("ثبت سفارش آنلاین در اشتراک فعلی فعال نیست.")
