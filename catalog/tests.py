@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.core.exceptions import ValidationError
 from tenants.models import Cafe, Branch
-from .models import Category, Product
+from .models import Category, Product, ProductBranchAvailability
 from .services import create_product, products_for_branch
 
 class CatalogTests(TestCase):
@@ -66,3 +66,13 @@ class PublicMenuTests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Order.objects.filter(cafe=self.cafe).exists())
+
+    def test_order_uses_branch_price_override(self):
+        ProductBranchAvailability.objects.create(
+            product=self.product, branch=self.branch, is_available=True, price_override_toman=95000
+        )
+        from orders.services import create_order
+        order, _ = create_order(cafe=self.cafe, branch_id=self.branch.pk, idempotency_key="branch-price",
+            items=[{"product_id": self.product.pk, "quantity": 2}])
+        self.assertEqual(order.total_toman, 190000)
+        self.assertEqual(order.items.get().unit_price_toman, 95000)
