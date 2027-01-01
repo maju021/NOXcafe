@@ -17,9 +17,8 @@ pip install -r requirements.txt
 
 فایل `.env.example` را به `.env` کپی کنید و متغیرها را در Shell بارگذاری کنید. dotenv فعلاً به وابستگی‌ها اضافه نشده است.
 
-## ساخت دیتابیس اولیه
+## اجرای پروژه
 ```bash
-python manage.py makemigrations accounts tenants
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py check
@@ -34,5 +33,5 @@ python manage.py runserver
 ## PostgreSQL
 برای تست و تولید، `DATABASE_URL` را با آدرس PostgreSQL تنظیم کنید. تست‌های رقابت و قفل‌گذاری باید روی PostgreSQL اجرا شوند؛ SQLite جایگزین تست هم‌زمانی تولید نیست.
 
-## هشدار وضعیت
-این شاخه اسکلت اجرایی اولیه و مدل‌های پایه هویت و Tenant را دارد. ماژول‌های سفارش، منو، رزرو، صندوق، انبار، گزارش، پیامک و migrations تولیدشده هنوز پیاده‌سازی نشده‌اند. پیش از استقرار عمومی باید secret، دامنه، HTTPS، PostgreSQL، migrations، بکاپ و تست‌های امنیتی تنظیم شوند.
+## وضعیت
+ماژول‌های accounts، tenants، subscriptions، catalog و orders دارای migration نسخه‌گذاری‌شده هستند. بخش‌های رزرو، میز، صندوق، پرداخت مشتری، انبار، وفاداری، اعلان و گزارش هنوز در نقشه توسعه‌اند. پیش از استقرار عمومی باید secret، دامنه، HTTPS، PostgreSQL، بکاپ و تست‌های امنیتی تنظیم شوند.
