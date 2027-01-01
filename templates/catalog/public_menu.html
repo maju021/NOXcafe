@@ -27,7 +27,7 @@ button{width:100%;padding:14px;border:0;border-radius:11px;background:#8b5cf6;co
 {% for group in category_groups %}
 <h2 class="category">{% if group.grouper %}{{ group.grouper.name }}{% else %}سایر موارد{% endif %}</h2>
 {% for product in group.list %}
-<section class="item"><div><h3>{{ product.name }}</h3>{% if product.description %}<p>{{ product.description }}</p>{% endif %}<span class="price">{{ product.price_toman }} تومان</span></div>
+<section class="item"><div><h3>{{ product.name }}</h3>{% if product.description %}<p>{{ product.description }}</p>{% endif %}<span class="price">{{ product.display_price_toman }} تومان</span></div>
 <label>تعداد <input type="number" min="0" max="99" value="0" name="qty_{{ product.pk }}"></label></section>
 {% endfor %}{% endfor %}
 {% if ordering_enabled %}
